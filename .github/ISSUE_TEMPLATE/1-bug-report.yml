@@ -2,7 +2,7 @@
 name: Report a bug
 description: Describe a situation where `pydistcheck` behaves differently than expected.
 title: "[bug] "
-labels: ["bug"]
+labels: ["bug", "needs triage"]
 body:
   - type: markdown
     attributes:

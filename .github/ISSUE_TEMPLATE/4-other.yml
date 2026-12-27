@@ -1,0 +1,23 @@
+---
+name: Discuss something else
+description: Issue that does not fit into the other available categories.
+labels: ["question", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to recommend a new check for `pydistcheck`!
+  - type: textarea
+    attributes:
+      label: Overview
+      description: |
+        Please describe, in as much detail as possible, the characteristic of
+        a Python package distribution that you would like to see `pydistcheck`
+        complain about.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Notes
+    validations:
+      required: true
