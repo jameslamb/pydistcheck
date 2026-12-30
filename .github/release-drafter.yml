@@ -3,16 +3,21 @@ name-template: 'v$NEXT_PATCH_VERSION'
 tag-template: 'v$NEXT_PATCH_VERSION'
 categories:
   - title: '💡 New Features'
-    label: 'enhancement'
+    when:
+      label: 'enhancement'
   - title: '😬 Breaking'
-    label: 'breaking'
+    when:
+      label: 'breaking'
   - title: '🙈 Bug Fixes'
-    label: 'fix'
+    when:
+      label: 'fix'
   - title: '📖 Documentation'
-    label: 'doc'
+    when:
+      label: 'doc'
   - title: '🛠 Maintenance'
-    label: 'maintenance'
-change-template: '- $TITLE @$AUTHOR (#$NUMBER)'
+    when:
+      label: 'maintenance'
+change-template: '- $CHANGE_TITLE @$CHANGE_AUTHOR ($CHANGE_REFERENCE)'
 template: |
   ## Changes
   $CHANGES

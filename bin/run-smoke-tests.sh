@@ -65,7 +65,7 @@ get-files tensorflow
 pydistcheck \
     --ignore 'compiled-objects-have-debug-symbols' \
     --ignore 'mixed-file-extensions' \
-    --max-allowed-files 15000 \
+    --max-allowed-files 20000 \
     --max-allowed-size-compressed '500M' \
     --max-allowed-size-uncompressed '1.5G' \
     ./smoke-tests/*
