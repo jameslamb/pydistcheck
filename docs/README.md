@@ -4,19 +4,19 @@ This page describes how to test and develop changes to ``pydistcheck``'s documen
 
 ## Build Locally
 
-To build the documentation locally, create a ``conda`` environment.
+To build the documentation locally, create a virtual environment.
 
 ```shell
-conda env create \
-    -n pydistcheck-docs \
-    --file ./env.yml
+python -m venv .docs-venv
+source .docs-venv/bin/activate
+pip install -r ./requirements.txt
+pip install -e ../
 ```
 
-Activate the environment and generate the documentation.
+Generate the documentation.
 
 ```shell
-source activate pydistcheck-docs
-make html
+make clean html
 ```
 
 Open `_build/html/index.html` in a web browser to view the local copy of the documentation.
