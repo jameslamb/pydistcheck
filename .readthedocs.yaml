@@ -9,8 +9,9 @@ build:
       - python -m sphinx -b linkcheck -D linkcheck_timeout=5 --fail-on-warning ./docs/ ./linkcheck_output
     post_create_environment:
       - python -m pip install .
-conda:
-  environment: docs/env.yml
+python:
+  install:
+    - requirements: docs/requirements.txt
 formats:
   - pdf
 sphinx:
