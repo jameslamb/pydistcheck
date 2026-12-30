@@ -1,4 +1,5 @@
 # Copyright (c) 2022-2026 the pydistcheck developers. All rights reserved.
+import contextlib
 import os
 import re
 from sys import platform
@@ -631,7 +632,7 @@ def test_check_respects_max_allowed_size_uncompressed(size_str, distro_file):
 @pytest.mark.parametrize("distro_file", BASE_PACKAGES)
 def test_check_prefers_pyproject_toml_to_defaults(distro_file, tmp_path):
     runner = CliRunner()
-    with runner.isolated_filesystem(temp_dir=tmp_path):
+    with contextlib.chdir(tmp_path):
         with open("pyproject.toml", "w") as f:
             f.write(
                 "[tool.pylint]\n[tool.pydistcheck]\nmax_allowed_size_uncompressed = '7B'\n",
@@ -655,7 +656,7 @@ def test_check_prefers_pyproject_toml_to_defaults(distro_file, tmp_path):
 @pytest.mark.parametrize("distro_file", BASE_PACKAGES)
 def test_check_handles_ignore_list_in_pyproject_toml_correctly(distro_file, tmp_path):
     runner = CliRunner()
-    with runner.isolated_filesystem(temp_dir=tmp_path):
+    with contextlib.chdir(tmp_path):
         result = runner.invoke(
             check,
             [os.path.join(TEST_DATA_DIR, distro_file), "--max-allowed-files=1"],
@@ -684,7 +685,7 @@ def test_check_prefers_keyword_args_to_pyproject_toml_and_defaults(
     tmp_path,
 ):
     runner = CliRunner()
-    with runner.isolated_filesystem(temp_dir=tmp_path):
+    with contextlib.chdir(tmp_path):
         with open("pyproject.toml", "w") as f:
             f.write(
                 "[tool.pylint]\n[tool.pydistcheck]\nmax_allowed_size_uncompressed = '7B'\n",
@@ -711,7 +712,7 @@ def test_check_prefers_keyword_args_to_pyproject_toml_and_defaults(
 @pytest.mark.parametrize("distro_file", BASE_PACKAGES)
 def test_check_prefers_custom_toml_file_to_root_pyproject_toml(distro_file, tmp_path):
     runner = CliRunner()
-    with runner.isolated_filesystem(temp_dir=tmp_path):
+    with contextlib.chdir(tmp_path):
         with open("pyproject.toml", "w") as f:
             f.write(
                 "[tool.pylint]\n[tool.pydistcheck]\nmax_allowed_size_uncompressed = '10GB'\n",
