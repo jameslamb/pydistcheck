@@ -102,6 +102,9 @@ addopts = [
     "--strict-config",
     "--strict-markers"
 ]
+filterwarnings = [
+    "error"
+]
 xfail_strict = true
 
 [tool.rstcheck]
