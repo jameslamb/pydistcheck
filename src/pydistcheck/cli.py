@@ -9,6 +9,7 @@ import sys
 from typing import TYPE_CHECKING
 
 import click
+from click.core import ParameterSource
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -241,14 +242,20 @@ def check(  # noqa: C901,PLR0913
         "expected_directories": expected_directories,
         "expected_files": expected_files,
     }
-    kwargs_that_differ_from_defaults = {
-        k: v for k, v in kwargs.items() if v != getattr(conf, k)
+    # only pass through options the user explicitly provided, so that values from
+    # the config file are respected unless overridden on the command line
+    ctx = click.get_current_context()
+    explicitly_provided_kwargs = {
+        k: v
+        for k, v in kwargs.items()
+        if ctx.get_parameter_source(k)
+        not in (ParameterSource.DEFAULT, ParameterSource.DEFAULT_MAP)
     }
     if config is not None:
         conf.update_from_toml(toml_file=click.format_filename(config))
     else:
         conf.update_from_toml(toml_file="pyproject.toml")
-    conf.update_from_dict(input_dict=kwargs_that_differ_from_defaults)
+    conf.update_from_dict(input_dict=explicitly_provided_kwargs)
 
     checks_to_ignore = {x for x in conf.ignore if x.strip()}
     unrecognized_checks = checks_to_ignore - ALL_CHECKS
@@ -289,8 +296,8 @@ def check(  # noqa: C901,PLR0913
             output_file_size_unit=conf.output_file_size_unit,
         ),
         _ExpectedFilesCheck(
-            directory_patterns=expected_directories,
-            file_patterns=expected_files,
+            directory_patterns=conf.expected_directories,
+            file_patterns=conf.expected_files,
         ),
         _FileCountCheck(max_allowed_files=conf.max_allowed_files),
         _FilesOnlyDifferByCaseCheck(),
@@ -298,8 +305,8 @@ def check(  # noqa: C901,PLR0913
         _PathTooLongCheck(max_path_length=conf.max_path_length),
         _SpacesInPathCheck(),
         _UnexpectedFilesCheck(
-            directory_patterns=expected_directories,
-            file_patterns=expected_files,
+            directory_patterns=conf.expected_directories,
+            file_patterns=conf.expected_files,
         ),
         _NonAsciiCharacterCheck(),
     ]
