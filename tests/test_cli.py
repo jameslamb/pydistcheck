@@ -740,6 +740,102 @@ def test_check_prefers_custom_toml_file_to_root_pyproject_toml(distro_file, tmp_
     _assert_log_matches_pattern(result, "errors found while checking\\: 1")
 
 
+@pytest.mark.parametrize("distro_file", BASE_PACKAGES)
+def test_check_prefers_keyword_args_to_toml_even_if_they_match_defaults(
+    distro_file,
+    tmp_path,
+):
+    # NOTE: 200 is the default for --max-path-length. Passing it explicitly
+    #       should still override the value from the config file.
+    config_file = os.path.join(tmp_path, "stuff.toml")
+    with open(config_file, "w") as f:
+        f.write("[tool.pydistcheck]\nmax_path_length = 10\n")
+
+    result = CliRunner().invoke(
+        check,
+        [
+            os.path.join(TEST_DATA_DIR, distro_file),
+            f"--config={config_file}",
+            "--max-path-length=200",
+            "--select=path-too-long",
+        ],
+    )
+    assert result.exit_code == 0
+    _assert_log_matches_pattern(result, "errors found while checking\\: 0")
+
+
+@pytest.mark.parametrize("distro_file", PROBLEMATIC_PACKAGES)
+def test_expected_files_check_respects_toml_config(distro_file, tmp_path):
+    config_file = os.path.join(tmp_path, "stuff.toml")
+    with open(config_file, "w") as f:
+        f.write(
+            "[tool.pydistcheck]\n"
+            "expected_directories = ['Movies/*']\n"
+            "expected_files = ['*.R']\n",
+        )
+
+    result = CliRunner().invoke(
+        check,
+        [
+            os.path.join(TEST_DATA_DIR, distro_file),
+            f"--config={config_file}",
+            "--select=expected-files",
+        ],
+    )
+    assert result.exit_code == 1
+    _assert_log_matches_pattern(
+        result=result,
+        pattern=(
+            r"^1\. \[expected\-files\] Did not find any directories matching pattern 'Movies/\*'."
+        ),
+    )
+    _assert_log_matches_pattern(
+        result=result,
+        pattern=(
+            r"^2\. \[expected\-files\] Did not find any files matching pattern '\*\.R'."
+        ),
+    )
+    _assert_log_matches_pattern(result, "errors found while checking\\: 2")
+
+
+@pytest.mark.parametrize("distro_file", PROBLEMATIC_PACKAGES)
+def test_unexpected_files_check_respects_toml_config(distro_file, tmp_path):
+    # only '.gitignore' files are unexpected here... the default patterns
+    # (which also flag e.g. '.hadolint.yaml' and '.git/') should NOT be used
+    config_file = os.path.join(tmp_path, "stuff.toml")
+    with open(config_file, "w") as f:
+        f.write(
+            "[tool.pydistcheck]\n"
+            "expected_directories = []\n"
+            "expected_files = ['!*.gitignore']\n",
+        )
+
+    result = CliRunner().invoke(
+        check,
+        [
+            os.path.join(TEST_DATA_DIR, distro_file),
+            f"--config={config_file}",
+            "--select=unexpected-files",
+        ],
+    )
+    assert result.exit_code == 1
+    _assert_log_matches_pattern(
+        result=result,
+        pattern=(
+            r"\[unexpected\-files\] Found unexpected file "
+            r"'problematic\-package\-0\.1\.0/\.gitignore'\."
+        ),
+    )
+    _assert_log_matches_pattern(
+        result=result,
+        pattern=(
+            r"\[unexpected\-files\] Found unexpected file "
+            r"'problematic\-package\-0\.1\.0/problematic_package/\.gitignore'\."
+        ),
+    )
+    _assert_log_matches_pattern(result, "errors found while checking\\: 2")
+
+
 @pytest.mark.parametrize("distro_file", PROBLEMATIC_PACKAGES)
 def test_files_only_differ_by_case_works(distro_file):
     result = CliRunner().invoke(
