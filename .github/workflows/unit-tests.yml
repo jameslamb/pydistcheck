@@ -92,7 +92,7 @@ jobs:
             -r ./ci/requirements-tests.txt
           )
           if [[ "${PYDISTCHECK_DEPS_TYPE:-}" == "oldest" ]]; then
-            PIP_ARGS+=(--constraint ./ci/constraaints.txt)
+            PIP_ARGS+=(--constraint ./ci/constraints-oldest.txt)
           fi
           python -m pip install \
             "${PIP_ARGS[@]}" \
