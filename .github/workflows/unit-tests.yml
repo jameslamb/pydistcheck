@@ -85,9 +85,17 @@ jobs:
           path: dist
       - name: install pydistcheck and testing dependencies
         shell: bash
+        env:
+          PYDISTCHECK_DEPS_TYPE: ${{ matrix.deps }}
         run: |
+          PIP_ARGS=(
+            -r ./ci/requirements-tests.txt
+          )
+          if [[ "${PYDISTCHECK_DEPS_TYPE:-}" == "oldest" ]]; then
+            PIP_ARGS+=(--constraint ./ci/constraaints.txt)
+          fi
           python -m pip install \
-            -r ./ci/requirements-tests.txt \
+            "${PIP_ARGS[@]}" \
             dist/*
       - name: test
         shell: bash
@@ -129,17 +137,9 @@ jobs:
           path: dist
       - name: install pydistcheck and testing dependencies
         shell: bash
-        env:
-          PYDISTCHECK_DEPS_TYPE: ${{ matrix.deps }}
         run: |
-          PIP_ARGS=(
-            -r ./ci/requirements-tests.txt
-          )
-          if [[ "${PYDISTCHECK_DEPS_TYPE:-}" == "oldest" ]]; then
-            PIP_ARGS+=(--constraint ./ci/constraaints.txt)
-          fi
           python -m pip install \
-            "${PIP_ARGS[@]}" \
+            -r ./ci/requirements-tests.txt \
             dist/*.whl
       - name: test
         shell: bash
