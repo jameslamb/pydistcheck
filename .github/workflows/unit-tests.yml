@@ -25,6 +25,7 @@ jobs:
           #########
           - os: ubuntu-slim
             python_version: &oldest_python '3.11'
+            deps: &oldest_deps 'oldest'
             package-type: sdist
           - os: ubuntu-slim
             python_version: '3.12'
@@ -43,6 +44,7 @@ jobs:
           #########
           - os: macOS-15-intel
             python_version: *oldest_python
+            deps: *oldest_deps
             package-type: wheel
           - os: macOS-latest
             python_version: *latest_python
@@ -52,6 +54,7 @@ jobs:
           ###########
           - os: windows-latest
             python_version: *oldest_python
+            deps: *oldest_deps
             package-type: wheel
           - os: windows-latest
             python_version: *latest_python
@@ -84,7 +87,7 @@ jobs:
         shell: bash
         run: |
           python -m pip install \
-            -r ./requirements-tests.txt \
+            -r ./ci/requirements-tests.txt \
             dist/*
       - name: test
         shell: bash
@@ -126,9 +129,17 @@ jobs:
           path: dist
       - name: install pydistcheck and testing dependencies
         shell: bash
+        env:
+          PYDISTCHECK_DEPS_TYPE: ${{ matrix.deps }}
         run: |
+          PIP_ARGS=(
+            -r ./ci/requirements-tests.txt
+          )
+          if [[ "${PYDISTCHECK_DEPS_TYPE:-}" == "oldest" ]]; then
+            PIP_ARGS+=(--constraint ./ci/constraaints.txt)
+          fi
           python -m pip install \
-            -r ./requirements-tests.txt \
+            "${PIP_ARGS[@]}" \
             dist/*.whl
       - name: test
         shell: bash
