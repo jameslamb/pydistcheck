@@ -36,20 +36,8 @@ class _DistributionSummary:
         compressed_size_bytes = os.path.getsize(filename)
         directories: list[_DirectoryInfo] = []
         files: list[_FileInfo] = []
-        if archive_format == _ArchiveFormat.GZIP_TAR:
-            with tarfile.open(filename, mode="r:gz") as tf:
-                for tar_info in tf.getmembers():
-                    if tar_info.isfile():
-                        files.append(
-                            _FileInfo.from_tarfile_member(
-                                archive_file=tf,
-                                tar_info=tar_info,
-                            ),
-                        )
-                    else:
-                        directories.append(_DirectoryInfo(name=tar_info.name))
-        elif archive_format == _ArchiveFormat.BZIP2_TAR:
-            with tarfile.open(filename, mode="r:bz2") as tf:
+        if archive_format in (_ArchiveFormat.GZIP_TAR, _ArchiveFormat.BZIP2_TAR):
+            with tarfile.open(filename, mode="r:*") as tf:
                 for tar_info in tf.getmembers():
                     if tar_info.isfile():
                         files.append(
@@ -86,22 +74,20 @@ class _DistributionSummary:
                         )
                     # case 3 - one of the zstandard-compressed archives
                     else:
-                        full_path = os.path.join(tmp_dir, zip_info.filename)
                         # ref: https://stackoverflow.com/a/55260983/3986677
                         #
                         # decompress and write to a regular tarfile
-                        with zipfile.ZipFile(filename, mode="r") as zf:
-                            zf.extractall(path=tmp_dir, members=[zip_info.filename])
+                        full_path = f.extract(zip_info, path=tmp_dir)
 
-                            # decompress the .tar.zst to just .tar
-                            decompressed_tar_path = full_path.lower().replace(
-                                ".tar.zst",
-                                ".tar",
-                            )
-                            _decompress_zstd_archive(
-                                tar_zst_file=full_path,
-                                decompressed_tar_path=decompressed_tar_path,
-                            )
+                        # decompress the .tar.zst to just .tar
+                        decompressed_tar_path = full_path.lower().replace(
+                            ".tar.zst",
+                            ".tar",
+                        )
+                        _decompress_zstd_archive(
+                            tar_zst_file=full_path,
+                            decompressed_tar_path=decompressed_tar_path,
+                        )
 
                         # do tarfile things
                         with tarfile.open(decompressed_tar_path, mode="r") as tf:

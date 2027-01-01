@@ -94,7 +94,7 @@ class _Config:
         if not os.path.exists(toml_file):
             return self
 
-        tool_options: dict[str, object] = {}
+        tool_options: dict[str, object]
         with open(toml_file, "rb") as f:
             config_dict = tomllib.load(f)
             tool_options = config_dict.get("tool", {}).get("pydistcheck", {})
