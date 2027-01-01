@@ -9,7 +9,7 @@ LICENSE
 LICENSES/.*
 pyproject\.toml
 README\.md
-requirements.*\.txt
+ci/requirements.*\.txt
 src/.*
 
 # testing code

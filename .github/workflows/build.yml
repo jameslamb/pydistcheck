@@ -25,7 +25,7 @@ jobs:
         run: |
           python -m pip install -v \
             --constraint ./constraints.txt \
-            -r ./requirements-check-dists.txt
+            -r ./ci/requirements-check-dists.txt
           make build check-dists
       - name: upload sdist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
