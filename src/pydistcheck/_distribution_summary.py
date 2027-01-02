@@ -6,6 +6,7 @@ source distributions and their contents
 """
 
 import os
+import re
 import tarfile
 import zipfile
 from collections import OrderedDict, defaultdict
@@ -80,9 +81,11 @@ class _DistributionSummary:
                         full_path = f.extract(zip_info, path=tmp_dir)
 
                         # decompress the .tar.zst to just .tar
-                        decompressed_tar_path = full_path.lower().replace(
-                            ".tar.zst",
+                        decompressed_tar_path = re.sub(
+                            r"\.tar\.zst$",
                             ".tar",
+                            full_path,
+                            flags=re.IGNORECASE,
                         )
                         _decompress_zstd_archive(
                             tar_zst_file=full_path,
