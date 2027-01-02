@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import pathlib
+import re
 import tarfile
 import zipfile
 from dataclasses import dataclass
@@ -220,7 +221,8 @@ def _extract_subset_of_files_from_archive(
                     continue  # pragma: no cover
 
                 # case 2 - if file is in the outer ZIP archive, extract it
-                if not zip_info.filename.endswith("tar.zst"):  # pragma: no cover
+                is_tar_zst = zip_info.filename.lower().endswith("tar.zst")
+                if not is_tar_zst:  # pragma: no cover
                     if zip_info.filename in relative_paths:
                         zf.extractall(path=out_dir, members=[zip_info.filename])
                     continue
@@ -232,7 +234,12 @@ def _extract_subset_of_files_from_archive(
         # extract any of these files found in those .tar.zst files
         for tar_zst_file in inner_tar_zst_files:
             # decompress the .tar.zst to just .tar
-            decompressed_tar_path = tar_zst_file.replace(".tar.zst", ".tar")
+            decompressed_tar_path = re.sub(
+                r"\.tar\.zst$",
+                ".tar",
+                tar_zst_file,
+                flags=re.IGNORECASE,
+            )
             _decompress_zstd_archive(
                 tar_zst_file=tar_zst_file,
                 decompressed_tar_path=decompressed_tar_path,
