@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import os
 import pathlib
+import re
 import tarfile
 import zipfile
 from dataclasses import dataclass
 
-from ._compat import _import_zstandard, _tf_extractall_has_filter
+from ._compat import _import_zstandard, _safe_extractall
 
 
 @dataclass
@@ -187,7 +188,7 @@ def _decompress_zstd_archive(
                 decompressor.copy_stream(compressed, destination)
 
 
-def _extract_subset_of_files_from_archive(  # noqa: C901,PLR0912
+def _extract_subset_of_files_from_archive(
     *,
     archive_file: str,
     archive_format: str,
@@ -202,32 +203,13 @@ def _extract_subset_of_files_from_archive(  # noqa: C901,PLR0912
     if archive_format == _ArchiveFormat.ZIP:
         with zipfile.ZipFile(archive_file, mode="r") as zf:
             zf.extractall(path=out_dir, members=relative_paths)
-    elif archive_format == _ArchiveFormat.BZIP2_TAR:
-        with tarfile.open(archive_file, mode="r:bz2") as tf:
-            if _tf_extractall_has_filter():
-                tf.extractall(
-                    path=out_dir,
-                    members=[tf.getmember(p) for p in relative_paths],
-                    filter="data",
-                )
-            else:
-                tf.extractall(
-                    path=out_dir,
-                    members=[tf.getmember(p) for p in relative_paths],
-                )
-    elif archive_format == _ArchiveFormat.GZIP_TAR:
-        with tarfile.open(archive_file, mode="r:gz") as tf:
-            if _tf_extractall_has_filter():
-                tf.extractall(
-                    path=out_dir,
-                    members=[tf.getmember(p) for p in relative_paths],
-                    filter="data",
-                )
-            else:
-                tf.extractall(
-                    path=out_dir,
-                    members=[tf.getmember(p) for p in relative_paths],
-                )
+    elif archive_format in (_ArchiveFormat.BZIP2_TAR, _ArchiveFormat.GZIP_TAR):
+        with tarfile.open(archive_file, mode="r:*") as tf:
+            _safe_extractall(
+                tf,
+                path=out_dir,
+                members=[tf.getmember(p) for p in relative_paths],
+            )
     elif archive_format == _ArchiveFormat.CONDA:
         inner_tar_zst_files = []
         # extract any files at the outer ZIP level,
@@ -239,7 +221,8 @@ def _extract_subset_of_files_from_archive(  # noqa: C901,PLR0912
                     continue  # pragma: no cover
 
                 # case 2 - if file is in the outer ZIP archive, extract it
-                if not zip_info.filename.endswith("tar.zst"):  # pragma: no cover
+                is_tar_zst = zip_info.filename.lower().endswith("tar.zst")
+                if not is_tar_zst:  # pragma: no cover
                     if zip_info.filename in relative_paths:
                         zf.extractall(path=out_dir, members=[zip_info.filename])
                     continue
@@ -251,7 +234,12 @@ def _extract_subset_of_files_from_archive(  # noqa: C901,PLR0912
         # extract any of these files found in those .tar.zst files
         for tar_zst_file in inner_tar_zst_files:
             # decompress the .tar.zst to just .tar
-            decompressed_tar_path = tar_zst_file.replace(".tar.zst", ".tar")
+            decompressed_tar_path = re.sub(
+                r"\.tar\.zst$",
+                ".tar",
+                tar_zst_file,
+                flags=re.IGNORECASE,
+            )
             _decompress_zstd_archive(
                 tar_zst_file=tar_zst_file,
                 decompressed_tar_path=decompressed_tar_path,
@@ -264,14 +252,8 @@ def _extract_subset_of_files_from_archive(  # noqa: C901,PLR0912
                     for tar_info in tf.getmembers()
                     if tar_info.name in relative_paths
                 ]
-                if _tf_extractall_has_filter():
-                    tf.extractall(
-                        path=out_dir,
-                        members=files_to_extract,
-                        filter="data",
-                    )
-                else:
-                    tf.extractall(
-                        path=out_dir,
-                        members=files_to_extract,
-                    )
+                _safe_extractall(
+                    tf,
+                    path=out_dir,
+                    members=files_to_extract,
+                )
