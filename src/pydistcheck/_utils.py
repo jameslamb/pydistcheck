@@ -81,7 +81,7 @@ class _FileSize:
         )
 
     def __hash__(self) -> int:
-        return hash((self._num, self._unit_str))
+        return hash(self.total_size_bytes)
 
     def __ge__(self, other: "_FileSize") -> bool:
         return self.total_size_bytes >= other.total_size_bytes

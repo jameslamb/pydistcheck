@@ -139,6 +139,11 @@ def test_file_is_hashable():
         len({_FileSize(num=100, unit_str="Ki"), _FileSize(num=100, unit_str="Mi")}) == 2
     )
 
+    # different spelling of identical bytes compare as equal
+    assert (
+        len({_FileSize(num=1, unit_str="Mi"), _FileSize(num=1024, unit_str="Ki")}) == 1
+    )
+
 
 @pytest.mark.parametrize(
     ("file_size", "expected_str"),
